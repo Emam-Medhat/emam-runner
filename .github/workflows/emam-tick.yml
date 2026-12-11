@@ -8,6 +8,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: wake the scheduler
-        run: curl -sS -m 60 -H 'user-agent: emam-tick/1.0' ""
-        env:
-          TICK_URL: "https://emam-agent.emam-dev2.workers.dev/cron/tick?t=9fd87ac2e85a4281ba459b575e987d2a"
+        run: |
+          curl -sS -m 150 -H 'user-agent: emam-tick/1.0' 'https://emam-agent.emam-dev2.workers.dev/cron/tick?t=9fd87ac2e85a4281ba459b575e987d2a' || echo "tick returned non-zero"
+          echo done
