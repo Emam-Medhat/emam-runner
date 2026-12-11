@@ -22,6 +22,9 @@ jobs:
           echo "" >> /tmp/out.txt
           echo "exit_code=$code" >> /tmp/out.txt
           head -c 8000 /tmp/out.txt > /tmp/trim.txt
+          echo "----- output -----"
+          cat /tmp/trim.txt
+          echo "----- end output -----"
           python3 - "$code" <<'PY'
           import json, os, sys, urllib.request
           code = int(sys.argv[1])
