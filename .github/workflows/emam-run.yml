@@ -25,19 +25,18 @@ jobs:
           echo "----- output -----"
           cat /tmp/trim.txt
           echo "----- end output -----"
-          python3 - "$code" <<'PY'
-          import json, os, sys, urllib.request
+          python3 - "$code" > /tmp/payload.json <<'PY'
+          import json, os, sys
           code = int(sys.argv[1])
           body = open('/tmp/trim.txt', 'r', errors='replace').read()
-          payload = json.dumps({
+          print(json.dumps({
               'exit_code': code,
               'output': body,
               'runner': os.environ.get('RUNNER_OS', ''),
               'job': os.environ.get('GITHUB_RUN_ID', ''),
-          }).encode()
-          req = urllib.request.Request(os.environ['CALLBACK_URL'], data=payload, headers={'content-type': 'application/json'})
-          urllib.request.urlopen(req, timeout=30).read()
+          }))
           PY
+          curl -sS -m 30 -X POST "$CALLBACK_URL" -H 'content-type: application/json' -H 'user-agent: emam-runner/1.0' --data-binary @/tmp/payload.json
           exit 0
         env:
           CALLBACK_URL: ${{ inputs.callback }}
