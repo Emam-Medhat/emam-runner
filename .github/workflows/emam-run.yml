@@ -1,0 +1,40 @@
+name: emam-run
+on:
+  workflow_dispatch:
+    inputs:
+      script_b64:
+        description: base64 of the script to run
+        required: true
+      callback:
+        description: URL to post the result to
+        required: true
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: run the script
+        run: |
+          set +e
+          echo "${{ inputs.script_b64 }}" | base64 -d > /tmp/script.sh
+          bash /tmp/script.sh > /tmp/out.txt 2>&1
+          code=$?
+          echo "" >> /tmp/out.txt
+          echo "exit_code=$code" >> /tmp/out.txt
+          head -c 8000 /tmp/out.txt > /tmp/trim.txt
+          python3 - "$code" <<'PY'
+          import json, os, sys, urllib.request
+          code = int(sys.argv[1])
+          body = open('/tmp/trim.txt', 'r', errors='replace').read()
+          payload = json.dumps({
+              'exit_code': code,
+              'output': body,
+              'runner': os.environ.get('RUNNER_OS', ''),
+              'job': os.environ.get('GITHUB_RUN_ID', ''),
+          }).encode()
+          req = urllib.request.Request(os.environ['CALLBACK_URL'], data=payload, headers={'content-type': 'application/json'})
+          urllib.request.urlopen(req, timeout=30).read()
+          PY
+          exit 0
+        env:
+          CALLBACK_URL: ${{ inputs.callback }}
